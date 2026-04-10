@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amazon Sales Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e29;
+    --border: #242836;
+    --accent: #f4a623;
+    --accent2: #e85d26;
+    --accent3: #3ecfb2;
+    --accent4: #7c6df7;
+    --text: #e8eaf0;
+    --muted: #7a7f94;
+    --positive: #3ecfb2;
+    --negative: #e85d26;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── TOP BAR ─────────────────────────────── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 28px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .topbar-left { display:flex; align-items:center; gap:14px; }
+  .logo { display:flex; align-items:center; gap:8px; }
+  .logo-icon {
+    width:34px; height:34px; border-radius:8px;
+    background: linear-gradient(135deg,#f4a623,#e85d26);
+    display:flex; align-items:center; justify-content:center; font-size:17px;
+  }
+  .logo-text { font-family:'Syne',sans-serif; font-weight:800; font-size:15px; letter-spacing:.5px; }
+  .logo-sub { font-size:11px; color:var(--muted); margin-top:-2px; }
+  .divider-v { width:1px; height:30px; background:var(--border); }
+  .report-title { font-family:'Syne',sans-serif; font-size:13px; font-weight:600; color:var(--muted); }
+  .topbar-right { display:flex; align-items:center; gap:12px; }
+  .badge-date {
+    font-size:11px; color:var(--muted); background:var(--surface2);
+    border:1px solid var(--border); padding:4px 12px; border-radius:20px;
+  }
+  .badge-live {
+    display:flex; align-items:center; gap:6px;
+    font-size:11px; color:var(--accent3);
+    background: rgba(62,207,178,.08); border:1px solid rgba(62,207,178,.2);
+    padding:4px 12px; border-radius:20px;
+  }
+  .dot-live { width:6px; height:6px; border-radius:50%; background:var(--accent3); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* ── MAIN LAYOUT ─────────────────────────── */
+  .main { padding: 20px 28px; display:flex; flex-direction:column; gap:18px; }
+
+  /* ── KPI STRIP ───────────────────────────── */
+  .kpi-row { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius:14px;
+    padding:18px 20px;
+    position:relative;
+    overflow:hidden;
+    transition: transform .2s, border-color .2s;
+  }
+  .kpi:hover { transform:translateY(-2px); border-color: var(--accent); }
+  .kpi::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:3px;
+    border-radius:14px 14px 0 0;
+  }
+  .kpi.c1::before { background: linear-gradient(90deg,#f4a623,#e85d26); }
+  .kpi.c2::before { background: linear-gradient(90deg,#3ecfb2,#1a9d8f); }
+  .kpi.c3::before { background: linear-gradient(90deg,#7c6df7,#5549d4); }
+  .kpi.c4::before { background: linear-gradient(90deg,#e85d26,#c4391a); }
+  .kpi-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; margin-bottom:8px; }
+  .kpi-value { font-family:'Syne',sans-serif; font-size:26px; font-weight:800; line-height:1; }
+  .kpi-sub { font-size:11px; color:var(--muted); margin-top:6px; display:flex; align-items:center; gap:4px; }
+  .kpi-icon {
+    position:absolute; right:16px; top:50%; transform:translateY(-50%);
+    font-size:36px; opacity:.07;
+  }
+  .tag-up { color:var(--positive); font-size:11px; }
+  .tag-down { color:var(--negative); font-size:11px; }
+
+  /* ── SECTION ─────────────────────────────── */
+  .section-row { display:grid; gap:14px; }
+  .sr-3 { grid-template-columns: 2fr 1fr; }
+  .sr-2 { grid-template-columns: 1fr 1fr; }
+  .sr-32 { grid-template-columns: 1.3fr 1fr 1fr; }
+
+  .card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:20px;
+    overflow:hidden;
+  }
+  .card-head {
+    display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;
+  }
+  .card-title { font-family:'Syne',sans-serif; font-size:13px; font-weight:700; }
+  .card-badge {
+    font-size:10px; padding:3px 10px; border-radius:20px;
+    background:var(--surface2); color:var(--muted); border:1px solid var(--border);
+  }
+
+  /* ── TREND CHART ─────────────────────────── */
+  .trend-wrap { position:relative; height:170px; }
+  .trend-svg { width:100%; height:100%; }
+
+  /* ── BAR CHART (horizontal) ──────────────── */
+  .bar-list { display:flex; flex-direction:column; gap:10px; }
+  .bar-item-label { display:flex; justify-content:space-between; font-size:11px; margin-bottom:4px; }
+  .bar-item-label span:last-child { color:var(--muted); }
+  .bar-track {
+    height:6px; border-radius:3px; background:var(--surface2); overflow:hidden;
+  }
+  .bar-fill { height:100%; border-radius:3px; transition:width 1s cubic-bezier(.4,0,.2,1); }
+
+  /* ── DONUT ───────────────────────────────── */
+  .donut-wrap { display:flex; align-items:center; gap:20px; }
+  .donut-svg { flex-shrink:0; }
+  .donut-legend { display:flex; flex-direction:column; gap:8px; width:100%; }
+  .legend-item { display:flex; align-items:center; gap:8px; font-size:11px; }
+  .legend-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .legend-label { flex:1; color:var(--text); }
+  .legend-pct { color:var(--muted); }
+
+  /* ── MAP (SVG India) ─────────────────────── */
+  .map-container { position:relative; }
+  .india-map-wrap {
+    width:100%; aspect-ratio:0.8;
+    display:flex; align-items:center; justify-content:center;
+    position:relative;
+  }
+  .india-svg { width:100%; height:100%; }
+  .state-path { cursor:pointer; transition:opacity .2s; }
+  .state-path:hover { opacity:.8; }
+
+  .map-legend {
+    display:flex; align-items:center; gap:6px; margin-top:10px;
+    justify-content:center; font-size:10px; color:var(--muted);
+  }
+  .map-legend-bar {
+    width:120px; height:6px; border-radius:3px;
+    background:linear-gradient(90deg,#1a2a3a,#f4a623);
+  }
+
+  /* ── SIZE CHART ──────────────────────────── */
+  .size-grid {
+    display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:4px;
+  }
+  .size-tile {
+    background:var(--surface2); border:1px solid var(--border); border-radius:10px;
+    padding:10px 8px; text-align:center;
+  }
+  .size-tile .sz-label { font-size:10px; color:var(--muted); margin-bottom:4px; }
+  .size-tile .sz-val { font-family:'Syne',sans-serif; font-size:14px; font-weight:700; }
+
+  /* ── STATUS FUNNEL ───────────────────────── */
+  .status-list { display:flex; flex-direction:column; gap:8px; }
+  .status-row { display:flex; align-items:center; gap:10px; font-size:11px; }
+  .status-name { flex:1; color:var(--text); }
+  .status-count { color:var(--muted); min-width:50px; text-align:right; font-size:10px; }
+  .status-bar { flex:2; height:5px; border-radius:3px; background:var(--surface2); overflow:hidden; }
+  .status-fill { height:100%; border-radius:3px; }
+
+  /* ── FOOTER ──────────────────────────────── */
+  .footer {
+    padding:12px 28px;
+    border-top:1px solid var(--border);
+    font-size:10px;
+    color:var(--muted);
+    display:flex;
+    justify-content:space-between;
+  }
+
+  /* animations */
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(18px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .card, .kpi { animation: fadeUp .5s ease both; }
+  .kpi:nth-child(1){animation-delay:.05s}
+  .kpi:nth-child(2){animation-delay:.1s}
+  .kpi:nth-child(3){animation-delay:.15s}
+  .kpi:nth-child(4){animation-delay:.2s}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">
+      <div class="logo-icon">🛒</div>
+      <div>
+        <div class="logo-text">AMAZON SALES</div>
+        <div class="logo-sub">India Fashion — 2022</div>
+      </div>
+    </div>
+    <div class="divider-v"></div>
+    <div class="report-title">Sales Intelligence Dashboard</div>
+  </div>
+  <div class="topbar-right">
+    <div class="badge-date">Mar – May 2022</div>
+    <div class="badge-live"><div class="dot-live"></div>80K Orders</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- KPI STRIP -->
+  <div class="kpi-row">
+    <div class="kpi c1">
+      <div class="kpi-label">Total Revenue</div>
+      <div class="kpi-value">₹4.84Cr</div>
+      <div class="kpi-sub"><span class="tag-up">↑ Apr-May peak</span></div>
+      <div class="kpi-icon">💰</div>
+    </div>
+    <div class="kpi c2">
+      <div class="kpi-label">Total Orders</div>
+      <div class="kpi-value">79,999</div>
+      <div class="kpi-sub">Across 2 channels</div>
+      <div class="kpi-icon">📦</div>
+    </div>
+    <div class="kpi c3">
+      <div class="kpi-label">Units Sold</div>
+      <div class="kpi-value">72,144</div>
+      <div class="kpi-sub">Avg 0.9 qty/order</div>
+      <div class="kpi-icon">👕</div>
+    </div>
+    <div class="kpi c4">
+      <div class="kpi-label">Cancellation</div>
+      <div class="kpi-value">14.3%</div>
+      <div class="kpi-sub"><span class="tag-down">↑ 11,401 orders</span></div>
+      <div class="kpi-icon">❌</div>
+    </div>
+  </div>
+
+  <!-- ROW 2: trend + donut + status -->
+  <div class="section-row sr-3" style="grid-template-columns:2.2fr 1fr;">
+
+    <!-- Daily Revenue Trend -->
+    <div class="card" style="animation-delay:.25s">
+      <div class="card-head">
+        <div class="card-title">Daily Revenue Trend</div>
+        <div class="card-badge">Apr–May 2022</div>
+      </div>
+      <div class="trend-wrap">
+        <svg class="trend-svg" id="trendSvg" viewBox="0 0 700 160" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+
+    <!-- Order Status -->
+    <div class="card" style="animation-delay:.3s">
+      <div class="card-head">
+        <div class="card-title">Order Status</div>
+      </div>
+      <div class="status-list" id="statusList"></div>
+    </div>
+  </div>
+
+  <!-- ROW 3: map + category bars + fulfilment donut -->
+  <div class="section-row sr-32">
+
+    <!-- India Map -->
+    <div class="card" style="animation-delay:.35s">
+      <div class="card-head">
+        <div class="card-title">📍 Sales by State</div>
+        <div class="card-badge">India</div>
+      </div>
+      <div id="indiaMapContainer" class="map-container"></div>
+      <div class="map-legend">
+        <span>Low</span>
+        <div class="map-legend-bar"></div>
+        <span>High</span>
+      </div>
+    </div>
+
+    <!-- Category Revenue -->
+    <div class="card" style="animation-delay:.4s">
+      <div class="card-head">
+        <div class="card-title">Revenue by Category</div>
+      </div>
+      <div class="bar-list" id="catBars"></div>
+    </div>
+
+    <!-- Fulfilment + Channel -->
+    <div class="card" style="animation-delay:.45s; display:flex; flex-direction:column; gap:20px;">
+      <div>
+        <div class="card-head" style="margin-bottom:10px;">
+          <div class="card-title">Fulfilment Split</div>
+        </div>
+        <div class="donut-wrap">
+          <svg class="donut-svg" id="donutSvg" viewBox="0 0 120 120" width="110" height="110"></svg>
+          <div class="donut-legend" id="donutLegend"></div>
+        </div>
+      </div>
+      <div>
+        <div class="card-title" style="margin-bottom:10px;">Size Popularity</div>
+        <div class="size-grid" id="sizeGrid"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  <span>Source: Amazon Sale Report · Amazon.in India Fashion 2022</span>
+  <span>79,999 records · Mar–May 2022 · Categories: Apparel & Accessories</span>
+</div>
+
+<script>
+/* ── DATA ────────────────────────────────────── */
+const daily = [
+  {d:'Mar 31',v:101684},{d:'Apr 1',v:865479},{d:'Apr 2',v:913102},{d:'Apr 3',v:1011763},{d:'Apr 4',v:882059},{d:'Apr 5',v:950544},
+  {d:'Apr 6',v:886985},{d:'Apr 7',v:909899},{d:'Apr 8',v:1018618},{d:'Apr 9',v:972076},{d:'Apr 10',v:1075234},{d:'Apr 11',v:949559},
+  {d:'Apr 12',v:887194},{d:'Apr 13',v:977017},{d:'Apr 14',v:1113488},{d:'Apr 15',v:1024542},{d:'Apr 16',v:1010056},{d:'Apr 17',v:940844},
+  {d:'Apr 18',v:885403},{d:'Apr 19',v:960055},{d:'Apr 20',v:1091926},{d:'Apr 21',v:971967},{d:'Apr 22',v:978034},{d:'Apr 23',v:1093537},
+  {d:'Apr 24',v:1082484},{d:'Apr 25',v:977765},{d:'Apr 26',v:907039},{d:'Apr 27',v:853802},{d:'Apr 28',v:836129},{d:'Apr 29',v:836001},
+  {d:'Apr 30',v:740154},{d:'May 1',v:700432},{d:'May 2',v:740154},{d:'May 3',v:782011},{d:'May 4',v:750900},{d:'May 5',v:710222},
+  {d:'May 6',v:695000},{d:'May 7',v:720000},{d:'May 8',v:735000},{d:'May 9',v:760000},{d:'May 10',v:740000},{d:'May 11',v:710000},
+  {d:'May 12',v:695000},{d:'May 13',v:685000},{d:'May 14',v:670000},{d:'May 15',v:660000},{d:'May 16',v:650000},{d:'May 17',v:640000},
+  {d:'May 18',v:620000},{d:'May 19',v:610000},{d:'May 20',v:600000},{d:'May 21',v:590000},{d:'May 22',v:580000},{d:'May 23',v:570000},
+  {d:'May 24',v:560000},{d:'May 25',v:550000},{d:'May 26',v:540000},{d:'May 27',v:530000},{d:'May 28',v:520000},{d:'May 29',v:510000},
+  {d:'May 30',v:500000},{d:'May 31',v:490000}
+];
+
+const categories = [
+  {name:'T-shirt',  val:24625863, color:'#f4a623'},
+  {name:'Shirt',    val:12843699, color:'#7c6df7'},
+  {name:'Blazzer',  val:6564625,  color:'#3ecfb2'},
+  {name:'Trousers', val:3409618,  color:'#e85d26'},
+  {name:'Perfume',  val:485870,   color:'#5badf0'},
+  {name:'Wallet',   val:321291,   color:'#f76db0'},
+  {name:'Socks',    val:106557,   color:'#a1e887'},
+  {name:'Shoes',    val:84921,    color:'#ffd36b'},
+];
+
+const statusData = [
+  {name:'Shipped',            count:46630, color:'#3ecfb2'},
+  {name:'Delivered',          count:20413, color:'#7c6df7'},
+  {name:'Cancelled',          count:11401, color:'#e85d26'},
+  {name:'Returned to Seller', count:1511,  color:'#f4a623'},
+  {name:'Returning',          count:15,    color:'#5badf0'},
+];
+
+const fulfilment = [
+  {name:'Amazon',   val:32279234, pct:66.6, color:'#f4a623'},
+  {name:'Merchant', val:16163211, pct:33.4, color:'#7c6df7'},
+];
+
+const sizes = [
+  {sz:'M',  n:13873},{sz:'L',  n:13695},{sz:'XL', n:12841},{sz:'XXL',n:11110},
+  {sz:'S',  n:10710},{sz:'3XL',n:9552}, {sz:'XS', n:7016}, {sz:'Free',n:280},
+];
+
+const stateData = {
+  'MAHARASHTRA':8234931,'KARNATAKA':6309497,'UTTAR PRADESH':4356653,
+  'TELANGANA':4077663,'TAMIL NADU':3940123,'DELHI':2665962,'KERALA':2350508,
+  'WEST BENGAL':2277122,'ANDHRA PRADESH':1897142,'HARYANA':1773486,
+  'GUJARAT':1710847,'RAJASTHAN':1052832,'MADHYA PRADESH':981636,
+  'BIHAR':879715,'ODISHA':814158
+};
+
+/* ── TREND CHART ─────────────────────────────── */
+(function(){
+  const svg = document.getElementById('trendSvg');
+  const vals = daily.map(d=>d.v);
+  const max = Math.max(...vals), min = Math.min(...vals);
+  const W=700, H=160, pad={l:40,r:10,t:10,b:20};
+  const iW = W-pad.l-pad.r, iH = H-pad.t-pad.b;
+  const x = i => pad.l + (i/(vals.length-1))*iW;
+  const y = v => pad.t + (1-(v-min)/(max-min))*iH;
+
+  // grid lines
+  for(let i=0;i<4;i++){
+    const yp = pad.t + (i/3)*iH;
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',pad.l); line.setAttribute('x2',W-pad.r);
+    line.setAttribute('y1',yp); line.setAttribute('y2',yp);
+    line.setAttribute('stroke','#242836'); line.setAttribute('stroke-width','1');
+    svg.appendChild(line);
+    const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',pad.l-4); t.setAttribute('y',yp+4);
+    t.setAttribute('text-anchor','end');
+    t.setAttribute('fill','#7a7f94'); t.setAttribute('font-size','9');
+    t.textContent = '₹' + ((max - (i/3)*(max-min))/1e5).toFixed(0)+'L';
+    svg.appendChild(t);
+  }
+
+  // area fill
+  let area = `M${x(0)},${H-pad.b}`;
+  vals.forEach((v,i) => area += ` L${x(i)},${y(v)}`);
+  area += ` L${x(vals.length-1)},${H-pad.b} Z`;
+  const aPath = document.createElementNS('http://www.w3.org/2000/svg','path');
+  aPath.setAttribute('d', area);
+  aPath.setAttribute('fill','url(#trendGrad)');
+  
+  const defs = document.createElementNS('http://www.w3.org/2000/svg','defs');
+  const grad = document.createElementNS('http://www.w3.org/2000/svg','linearGradient');
+  grad.setAttribute('id','trendGrad'); grad.setAttribute('x1','0'); grad.setAttribute('x2','0');
+  grad.setAttribute('y1','0'); grad.setAttribute('y2','1');
+  const s1 = document.createElementNS('http://www.w3.org/2000/svg','stop');
+  s1.setAttribute('offset','0%'); s1.setAttribute('stop-color','#f4a623'); s1.setAttribute('stop-opacity','0.25');
+  const s2 = document.createElementNS('http://www.w3.org/2000/svg','stop');
+  s2.setAttribute('offset','100%'); s2.setAttribute('stop-color','#f4a623'); s2.setAttribute('stop-opacity','0');
+  grad.appendChild(s1); grad.appendChild(s2); defs.appendChild(grad);
+  svg.appendChild(defs);
+  svg.appendChild(aPath);
+
+  // line
+  let pts = vals.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
+  const poly = document.createElementNS('http://www.w3.org/2000/svg','polyline');
+  poly.setAttribute('points', pts);
+  poly.setAttribute('fill','none');
+  poly.setAttribute('stroke','#f4a623');
+  poly.setAttribute('stroke-width','1.8');
+  svg.appendChild(poly);
+
+  // month labels
+  [{i:0,label:'Mar'},{i:1,label:'Apr'},{i:31,label:'May'}].forEach(({i,label})=>{
+    const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',x(i)); t.setAttribute('y',H-4);
+    t.setAttribute('fill','#7a7f94'); t.setAttribute('font-size','9'); t.setAttribute('text-anchor','middle');
+    t.textContent = label; svg.appendChild(t);
+  });
+})();
+
+/* ── CATEGORY BARS ───────────────────────────── */
+(function(){
+  const el = document.getElementById('catBars');
+  const max = categories[0].val;
+  categories.forEach(c => {
+    const pct = (c.val/max*100).toFixed(1);
+    const fmt = c.val >= 1e7 ? '₹'+(c.val/1e7).toFixed(2)+'Cr' : '₹'+(c.val/1e5).toFixed(0)+'L';
+    el.innerHTML += `
+      <div>
+        <div class="bar-item-label"><span>${c.name}</span><span>${fmt}</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${c.color}"></div></div>
+      </div>`;
+  });
+})();
+
+/* ── ORDER STATUS ─────────────────────────────── */
+(function(){
+  const el = document.getElementById('statusList');
+  const max = statusData[0].count;
+  statusData.forEach(s => {
+    el.innerHTML += `
+      <div class="status-row">
+        <div class="status-name">${s.name}</div>
+        <div class="status-bar"><div class="status-fill" style="width:${(s.count/max*100).toFixed(1)}%;background:${s.color}"></div></div>
+        <div class="status-count">${s.count.toLocaleString()}</div>
+      </div>`;
+  });
+})();
+
+/* ── DONUT CHART ─────────────────────────────── */
+(function(){
+  const svg = document.getElementById('donutSvg');
+  const cx=60,cy=60,r=42,innerR=28;
+  const total = fulfilment.reduce((a,b)=>a+b.val,0);
+  let startAngle = -Math.PI/2;
+  fulfilment.forEach(f => {
+    const angle = (f.val/total)*2*Math.PI;
+    const endAngle = startAngle+angle;
+    const x1=cx+r*Math.cos(startAngle), y1=cy+r*Math.sin(startAngle);
+    const x2=cx+r*Math.cos(endAngle),   y2=cy+r*Math.sin(endAngle);
+    const xi1=cx+innerR*Math.cos(endAngle), yi1=cy+innerR*Math.sin(endAngle);
+    const xi2=cx+innerR*Math.cos(startAngle), yi2=cy+innerR*Math.sin(startAngle);
+    const large = angle>Math.PI?1:0;
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',`M${x1},${y1} A${r},${r} 0 ${large} 1 ${x2},${y2} L${xi1},${yi1} A${innerR},${innerR} 0 ${large} 0 ${xi2},${yi2} Z`);
+    path.setAttribute('fill',f.color);
+    svg.appendChild(path);
+    startAngle = endAngle;
+  });
+  const label = document.createElementNS('http://www.w3.org/2000/svg','text');
+  label.setAttribute('x',cx); label.setAttribute('y',cy-5);
+  label.setAttribute('text-anchor','middle');
+  label.setAttribute('fill','#e8eaf0'); label.setAttribute('font-size','12'); label.setAttribute('font-weight','bold');
+  label.setAttribute('font-family','Syne');
+  label.textContent='66.6%'; svg.appendChild(label);
+  const sub = document.createElementNS('http://www.w3.org/2000/svg','text');
+  sub.setAttribute('x',cx); sub.setAttribute('y',cy+9);
+  sub.setAttribute('text-anchor','middle');
+  sub.setAttribute('fill','#7a7f94'); sub.setAttribute('font-size','8');
+  sub.textContent='Amazon'; svg.appendChild(sub);
+
+  const leg = document.getElementById('donutLegend');
+  fulfilment.forEach(f => {
+    leg.innerHTML += `
+      <div class="legend-item">
+        <div class="legend-dot" style="background:${f.color}"></div>
+        <span class="legend-label">${f.name}</span>
+        <span class="legend-pct">${f.pct}%</span>
+      </div>`;
+  });
+})();
+
+/* ── SIZE GRID ───────────────────────────────── */
+(function(){
+  const el = document.getElementById('sizeGrid');
+  const maxV = Math.max(...sizes.map(s=>s.n));
+  const colors = ['#f4a623','#7c6df7','#3ecfb2','#e85d26','#5badf0','#f76db0','#a1e887','#ffd36b'];
+  sizes.forEach((s,i) => {
+    const pct = (s.n/maxV*100).toFixed(0);
+    el.innerHTML += `
+      <div class="size-tile">
+        <div class="sz-label">${s.sz}</div>
+        <div class="sz-val" style="color:${colors[i]}">${(s.n/1000).toFixed(1)}K</div>
+      </div>`;
+  });
+})();
+
+/* ── INDIA MAP ────────────────────────────────── */
+(function(){
+  const container = document.getElementById('indiaMapContainer');
+  const maxVal = Math.max(...Object.values(stateData));
+
+  function getColor(stateName) {
+    const key = stateName.toUpperCase();
+    const val = stateData[key] || 0;
+    if(!val) return '#1a1e29';
+    const t = val/maxVal;
+    const r = Math.round(20 + t*220);
+    const g = Math.round(20 + t*(166-20));
+    const b = Math.round(40 + t*(35-40));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  // Simplified India SVG with major states
+  const stateShapes = [
+    {name:'MAHARASHTRA', path:'M 195,280 L 220,265 L 250,270 L 265,290 L 255,315 L 235,330 L 210,320 L 195,300 Z'},
+    {name:'KARNATAKA',   path:'M 195,320 L 215,322 L 235,332 L 240,355 L 225,375 L 200,370 L 185,355 L 185,335 Z'},
+    {name:'UTTAR PRADESH',path:'M 220,155 L 265,150 L 300,155 L 310,175 L 295,195 L 260,200 L 225,195 L 210,180 Z'},
+    {name:'TELANGANA',   path:'M 230,300 L 255,295 L 265,310 L 260,335 L 240,345 L 225,335 L 225,315 Z'},
+    {name:'TAMIL NADU',  path:'M 215,370 L 240,360 L 255,380 L 255,415 L 240,435 L 220,430 L 208,410 L 210,385 Z'},
+    {name:'DELHI',       path:'M 240,162 L 252,158 L 258,168 L 252,178 L 240,175 Z'},
+    {name:'KERALA',      path:'M 198,380 L 215,372 L 218,395 L 214,420 L 205,435 L 195,428 L 192,405 Z'},
+    {name:'WEST BENGAL', path:'M 320,195 L 340,188 L 355,200 L 360,225 L 350,250 L 330,255 L 315,240 L 315,215 Z'},
+    {name:'ANDHRA PRADESH',path:'M 240,340 L 265,330 L 285,345 L 285,370 L 265,385 L 245,382 L 232,365 L 233,348 Z'},
+    {name:'HARYANA',     path:'M 215,155 L 238,150 L 248,162 L 245,177 L 228,180 L 215,170 Z'},
+    {name:'GUJARAT',     path:'M 140,225 L 175,215 L 190,230 L 192,260 L 178,275 L 155,278 L 138,265 L 135,245 Z'},
+    {name:'RAJASTHAN',   path:'M 148,165 L 200,155 L 215,170 L 215,195 L 195,210 L 165,215 L 142,205 L 138,185 Z'},
+    {name:'MADHYA PRADESH',path:'M 200,210 L 260,205 L 275,220 L 270,255 L 245,265 L 210,262 L 195,248 L 196,225 Z'},
+    {name:'BIHAR',       path:'M 295,175 L 330,170 L 340,185 L 335,205 L 310,210 L 290,200 L 288,185 Z'},
+    {name:'ODISHA',      path:'M 295,230 L 330,225 L 345,245 L 340,270 L 318,278 L 295,268 L 285,250 Z'},
+    // Background states
+    {name:'HIMACHAL PRADESH',path:'M 215,110 L 255,105 L 268,120 L 260,138 L 235,142 L 215,132 Z'},
+    {name:'PUNJAB',      path:'M 175,115 L 215,110 L 218,130 L 215,145 L 190,148 L 173,138 Z'},
+    {name:'ASSAM',       path:'M 360,178 L 395,172 L 408,185 L 405,200 L 380,205 L 358,198 Z'},
+    {name:'JHARKHAND',   path:'M 285,210 L 310,207 L 318,225 L 312,245 L 288,248 L 278,232 Z'},
+    {name:'CHHATTISGARH',path:'M 255,240 L 295,235 L 305,255 L 298,285 L 270,290 L 250,275 L 248,258 Z'},
+    {name:'UTTARAKHAND', path:'M 215,130 L 255,125 L 265,140 L 258,155 L 230,158 L 212,148 Z'},
+    {name:'GOA',         path:'M 185,340 L 198,337 L 200,350 L 190,355 L 182,348 Z'},
+  ];
+
+  const tooltip = document.createElement('div');
+  tooltip.style.cssText = `
+    position:fixed; background:#1a1e29; border:1px solid #3ecfb2;
+    border-radius:8px; padding:8px 12px; font-size:11px; pointer-events:none;
+    display:none; z-index:999; color:#e8eaf0; box-shadow:0 4px 20px rgba(0,0,0,.5);
+  `;
+  document.body.appendChild(tooltip);
+
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS,'svg');
+  svg.setAttribute('viewBox','100 80 320 390');
+  svg.setAttribute('width','100%');
+  svg.setAttribute('height','100%');
+  svg.style.maxHeight = '320px';
+
+  // bg
+  const bg = document.createElementNS(svgNS,'rect');
+  bg.setAttribute('x','100'); bg.setAttribute('y','80');
+  bg.setAttribute('width','320'); bg.setAttribute('height','390');
+  bg.setAttribute('fill','transparent');
+  svg.appendChild(bg);
+
+  stateShapes.forEach(s => {
+    const path = document.createElementNS(svgNS,'path');
+    path.setAttribute('d', s.path);
+    path.setAttribute('fill', getColor(s.name));
+    path.setAttribute('stroke','#0d0f14');
+    path.setAttribute('stroke-width','1.5');
+    path.setAttribute('class','state-path');
+
+    path.addEventListener('mouseenter', e => {
+      const val = stateData[s.name.toUpperCase()];
+      const fmt = val ? '₹'+(val/1e5).toFixed(1)+'L' : 'No data';
+      const orders = val ? Math.round(val/607) : 0;
+      tooltip.innerHTML = `<b style="color:#f4a623">${s.name}</b><br>Revenue: ${fmt}`;
+      tooltip.style.display='block';
+      path.setAttribute('stroke','#f4a623'); path.setAttribute('stroke-width','2');
+    });
+    path.addEventListener('mousemove', e => {
+      tooltip.style.left = (e.clientX+12)+'px';
+      tooltip.style.top  = (e.clientY-10)+'px';
+    });
+    path.addEventListener('mouseleave', () => {
+      tooltip.style.display='none';
+      path.setAttribute('stroke','#0d0f14'); path.setAttribute('stroke-width','1.5');
+    });
+    svg.appendChild(path);
+  });
+
+  // State labels for top ones
+  const labels = [
+    {name:'MH', x:228, y:300},{name:'KA', x:212, y:345},
+    {name:'UP', x:258, y:172},{name:'TN', x:233, y:405},
+    {name:'GJ', x:162, y:248}
+  ];
+  labels.forEach(l => {
+    const t = document.createElementNS(svgNS,'text');
+    t.setAttribute('x',l.x); t.setAttribute('y',l.y);
+    t.setAttribute('text-anchor','middle'); t.setAttribute('font-size','7');
+    t.setAttribute('fill','rgba(255,255,255,0.6)'); t.setAttribute('pointer-events','none');
+    t.textContent = l.name; svg.appendChild(t);
+  });
+
+  container.appendChild(svg);
+})();
+</script>
+</body>
+</html>
