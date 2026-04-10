@@ -82,5 +82,3 @@ This project focuses on analyzing e-commerce sales data to provide actionable in
 1. Download the `.pbix` file  
 2. Open in Power BI Desktop  
 3. Use filters and slicers to explore insights  
-
--
