@@ -56,7 +56,7 @@ This project focuses on analyzing e-commerce sales data to provide actionable in
 ## 🖼️ Dashboard Preview
 
 ### 📌 Main Dashboard
-![Dashboard](screenshots/dashboard_overview.png)
+![Dashboard](Asset/overview.png)
 
 
 ## 🛠️ Tools & Technologies
